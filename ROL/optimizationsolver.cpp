@@ -7,6 +7,8 @@ namespace py = pybind11;
 
 #include <ROL_OptimizationProblem.hpp>
 #include <ROL_OptimizationSolver.hpp>
+#include <ROL_StatusTest.hpp>
+#include <ROL_Stream.hpp>
 
 void init_optimizationsolver(py::module& m) {
   // ROL::OptimizationSolver<double>
@@ -17,12 +19,15 @@ void init_optimizationsolver(py::module& m) {
       m, "OptimizationSolver")
       .def(py::init<ROL::OptimizationProblem<double>&, ROL::ParameterList&>())
       .def("solve",
-           [](ROL::OptimizationSolver<double>& instance, bool print_output) {
-             if(print_output)
-               instance.solve(std::cout);
-             else
-               instance.solve();
-           }, py::arg("print_output")=true)
+           [](ROL::OptimizationSolver<double>& instance, bool print_output,
+              const std::shared_ptr<ROL::StatusTest<double>>& status) {
+             ROL::nullstream quiet;
+             std::ostream& out = print_output ? std::cout : quiet;
+             instance.solve(out, status, true);
+           }, py::arg("print_output") = true, py::kw_only(),
+           py::arg("status") = nullptr,
+           "Solve the problem. The optional status test runs alongside ROL's "
+           "standard tests and returns False to stop.")
       .def("getAlgorithmState",
            &ROL::OptimizationSolver<double>::getAlgorithmState);
 }
